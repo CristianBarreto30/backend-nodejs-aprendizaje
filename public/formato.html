@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../css/form1.css">
+  <title>CRUD Videojuegos</title>
+</head>
+<body>
+  <div class="container">
+    <h1>🎮 Sistema CRUD de Videojuegos</h1>
+
+    <div id="mensaje"></div>
+
+    <!-- CREAR VIDEOJUEGO -->
+    <div class="crud-section">
+      <h2>➕ Crear Nuevo Videojuego</h2>
+      <form id="formCrear" onsubmit="crearJuego(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="nombre">Nombre *</label>
+            <input type="text" id="nombre" required>
+          </div>
+          <div class="form-group">
+            <label for="genero">Género *</label>
+            <input type="text" id="genero" required>
+          </div>
+          <div class="form-group">
+            <label for="plataforma">Plataforma *</label>
+            <input type="text" id="plataforma" required>
+          </div>
+          <div class="form-group">
+            <label for="precio">Precio *</label>
+            <input type="number" step="0.01" id="precio" required>
+          </div>
+          <div class="form-group">
+            <label for="fecha">Fecha de Lanzamiento</label>
+            <input type="date" id="fecha">
+          </div>
+          <div class="form-group">
+            <label for="desarrollador">Desarrollador</label>
+            <input type="text" id="desarrollador">
+          </div>
+          <div class="form-group">
+            <label for="img">URL de Imagen</label>
+            <input type="url" id="img" placeholder="https://ejemplo.com/imagen.jpg">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="descripcion">Descripción</label>
+          <textarea id="descripcion"></textarea>
+        </div>
+        <button type="submit">Crear Videojuego</button>
+      </form>
+    </div>
+
+    <!-- BUSCAR VIDEOJUEGO -->
+    <div class="crud-section">
+      <h2>🔍 Buscar Videojuego por ID</h2>
+      <div class="buscar-container">
+        <input type="number" id="idBuscar" placeholder="Ingresa el ID del videojuego">
+        <button onclick="buscarJuego()" class="btn-info">Buscar</button>
+      </div>
+      <div id="resultado-busqueda"></div>
+    </div>
+
+    <!-- ACTUALIZAR VIDEOJUEGO -->
+    <div class="crud-section">
+      <h2>✏️ Actualizar Videojuego</h2>
+      <div class="buscar-container">
+        <input type="number" id="idActualizar" placeholder="Ingresa el ID del videojuego a actualizar">
+        <button onclick="cargarJuegoParaActualizar()" class="btn-warning">Cargar Datos</button>
+      </div>
+      <form id="formActualizar" onsubmit="actualizarJuego(event)" style="display: none;">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="nombreAct">Nombre *</label>
+            <input type="text" id="nombreAct" required>
+          </div>
+          <div class="form-group">
+            <label for="generoAct">Género *</label>
+            <input type="text" id="generoAct" required>
+          </div>
+          <div class="form-group">
+            <label for="plataformaAct">Plataforma *</label>
+            <input type="text" id="plataformaAct" required>
+          </div>
+          <div class="form-group">
+            <label for="precioAct">Precio *</label>
+            <input type="number" step="0.01" id="precioAct" required>
+          </div>
+          <div class="form-group">
+            <label for="fechaAct">Fecha de Lanzamiento</label>
+            <input type="date" id="fechaAct">
+          </div>
+          <div class="form-group">
+            <label for="desarrolladorAct">Desarrollador</label>
+            <input type="text" id="desarrolladorAct">
+          </div>
+          <div class="form-group">
+            <label for="imgAct">URL de Imagen</label>
+            <input type="url" id="imgAct" placeholder="https://ejemplo.com/imagen.jpg">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="descripcionAct">Descripción</label>
+          <textarea id="descripcionAct"></textarea>
+        </div>
+        <button type="submit" class="btn-warning">Actualizar Videojuego</button>
+      </form>
+    </div>
+
+    <!-- LISTAR TODOS LOS VIDEOJUEGOS -->
+    <div class="crud-section">
+      <h2>📋 Todos los Videojuegos</h2>
+      <button onclick="listarJuegos()" class="btn-info">Cargar Todos los Juegos</button>
+      <div id="listaJuegos" class="juegos-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = '/api/videojuegos';
+
+    function mostrarMensaje(texto, tipo) {
+      const mensaje = document.getElementById('mensaje');
+      mensaje.textContent = texto;
+      mensaje.className = tipo;
+      mensaje.style.display = 'block';
+      setTimeout(() => {
+        mensaje.style.display = 'none';
+      }, 5000);
+    }
+
+    // CREATE
+    async function crearJuego(event) {
+      event.preventDefault();
+      
+      const datos = {
+        nombre: document.getElementById('nombre').value,
+        genero: document.getElementById('genero').value,
+        plataforma: document.getElementById('plataforma').value,
+        precio: parseFloat(document.getElementById('precio').value),
+        fecha_lanzamiento: document.getElementById('fecha').value || null,
+        desarrollador: document.getElementById('desarrollador').value || null,
+        descripcion: document.getElementById('descripcion').value || null,
+        img: document.getElementById('img').value || null
+      };
+
+      try {
+        const response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(datos)
+        });
+
+        const resultado = await response.json();
+        
+        if (resultado.exito) {
+          mostrarMensaje('✅ Videojuego creado exitosamente', 'exito');
+          document.getElementById('formCrear').reset();
+          listarJuegos();
+        } else {
+          mostrarMensaje('❌ Error: ' + resultado.mensaje, 'error');
+        }
+      } catch (error) {
+        mostrarMensaje('❌ Error de conexión: ' + error.message, 'error');
+      }
+    }
+
+    // READ ONE
+    async function buscarJuego() {
+      const id = document.getElementById('idBuscar').value;
+      const resultado = document.getElementById('resultado-busqueda');
+      
+      if (!id) {
+        mostrarMensaje('Por favor ingresa un ID válido', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/${id}`);
+        const data = await response.json();
+
+        if (data.exito) {
+          const juego = data.datos;
+          const imgSrc = juego.img || `/img/${juego.nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '')}.jpg`;
+          resultado.innerHTML = `
+            <div class="juego-card">
+              <img src="${imgSrc}" alt="${juego.nombre}" onerror="this.src=''; this.style.display='none'">
+              <h3>${juego.nombre}</h3>
+              <p class="juego-info"><strong>ID:</strong> ${juego.id}</p>
+              <p class="juego-info"><strong>Género:</strong> ${juego.genero}</p>
+              <p class="juego-info"><strong>Plataforma:</strong> ${juego.plataforma}</p>
+              <p class="juego-info"><strong>Precio:</strong> $${juego.precio}</p>
+              <p class="juego-info"><strong>Fecha:</strong> ${juego.fecha_lanzamiento || 'N/A'}</p>
+              <p class="juego-info"><strong>Desarrollador:</strong> ${juego.desarrollador || 'N/A'}</p>
+              <p class="juego-info"><strong>Descripción:</strong> ${juego.descripcion || 'Sin descripción'}</p>
+            </div>
+          `;
+        } else {
+          resultado.innerHTML = `<p style="color: red;">${data.mensaje}</p>`;
+        }
+      } catch (error) {
+        resultado.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+      }
+    }
+
+    // READ ALL
+    async function listarJuegos() {
+      const listaJuegos = document.getElementById('listaJuegos');
+      listaJuegos.innerHTML = '<div class="loading">⏳ Cargando juegos...</div>';
+
+      try {
+        const response = await fetch(API_URL);
+        const data = await response.json();
+
+        if (data.exito && data.datos.length > 0) {
+          listaJuegos.innerHTML = data.datos.map(juego => {
+            const imgSrc = juego.img || `/img/${juego.nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '')}.jpg`;
+            return `
+            <div class="juego-card">
+              <img src="${imgSrc}" alt="${juego.nombre}" onerror="this.src=''; this.style.display='none'">
+              <h3>${juego.nombre}</h3>
+              <p class="juego-info"><strong>ID:</strong> ${juego.id}</p>
+              <p class="juego-info"><strong>Género:</strong> ${juego.genero}</p>
+              <p class="juego-info"><strong>Plataforma:</strong> ${juego.plataforma}</p>
+              <p class="juego-info"><strong>Precio:</strong> $${juego.precio}</p>
+              <div class="juego-actions">
+                <button onclick="cargarJuegoParaActualizarDirecto(${juego.id})" class="btn-warning">Editar</button>
+                <button onclick="eliminarJuego(${juego.id}, '${juego.nombre}')" class="btn-danger">Eliminar</button>
+              </div>
+            </div>`
+          }).join('');
+        } else {
+          listaJuegos.innerHTML = '<p>No hay videojuegos registrados</p>';
+        }
+      } catch (error) {
+        listaJuegos.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+      }
+    }
+
+    // UPDATE - Cargar datos
+    async function cargarJuegoParaActualizar() {
+      const id = document.getElementById('idActualizar').value;
+      
+      if (!id) {
+        mostrarMensaje('Por favor ingresa un ID válido', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/${id}`);
+        const data = await response.json();
+
+        if (data.exito) {
+          const juego = data.datos;
+          document.getElementById('nombreAct').value = juego.nombre;
+          document.getElementById('generoAct').value = juego.genero;
+          document.getElementById('plataformaAct').value = juego.plataforma;
+          document.getElementById('precioAct').value = juego.precio;
+          document.getElementById('fechaAct').value = juego.fecha_lanzamiento || '';
+          document.getElementById('desarrolladorAct').value = juego.desarrollador || '';
+          document.getElementById('descripcionAct').value = juego.descripcion || '';
+          document.getElementById('imgAct').value = juego.img || '';
+          
+          document.getElementById('formActualizar').style.display = 'block';
+          mostrarMensaje('✅ Datos cargados correctamente', 'exito');
+        } else {
+          mostrarMensaje('❌ ' + data.mensaje, 'error');
+        }
+      } catch (error) {
+        mostrarMensaje('❌ Error: ' + error.message, 'error');
+      }
+    }
+
+    function cargarJuegoParaActualizarDirecto(id) {
+      document.getElementById('idActualizar').value = id;
+      cargarJuegoParaActualizar();
+      window.scrollTo({ top: document.getElementById('formActualizar').offsetTop - 100, behavior: 'smooth' });
+    }
+
+    // UPDATE - Guardar cambios
+    async function actualizarJuego(event) {
+      event.preventDefault();
+      
+      const id = document.getElementById('idActualizar').value;
+      const datos = {
+        nombre: document.getElementById('nombreAct').value,
+        genero: document.getElementById('generoAct').value,
+        plataforma: document.getElementById('plataformaAct').value,
+        precio: parseFloat(document.getElementById('precioAct').value),
+        fecha_lanzamiento: document.getElementById('fechaAct').value || null,
+        desarrollador: document.getElementById('desarrolladorAct').value || null,
+        descripcion: document.getElementById('descripcionAct').value || null,
+        img: document.getElementById('imgAct').value || null
+      };
+
+      try {
+        const response = await fetch(`${API_URL}/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(datos)
+        });
+
+        const resultado = await response.json();
+        
+        if (resultado.exito) {
+          mostrarMensaje('✅ Videojuego actualizado exitosamente', 'exito');
+          document.getElementById('formActualizar').style.display = 'none';
+          document.getElementById('formActualizar').reset();
+          document.getElementById('idActualizar').value = '';
+          listarJuegos();
+        } else {
+          mostrarMensaje('❌ Error: ' + resultado.mensaje, 'error');
+        }
+      } catch (error) {
+        mostrarMensaje('❌ Error de conexión: ' + error.message, 'error');
+      }
+    }
+
+    // DELETE
+    async function eliminarJuego(id, nombre) {
+      if (!confirm(`¿Estás seguro de eliminar "${nombre}"?`)) {
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/${id}`, {
+          method: 'DELETE'
+        });
+
+        const resultado = await response.json();
+        
+        if (resultado.exito) {
+          mostrarMensaje('✅ Videojuego eliminado exitosamente', 'exito');
+          listarJuegos();
+        } else {
+          mostrarMensaje('❌ Error: ' + resultado.mensaje, 'error');
+        }
+      } catch (error) {
+        mostrarMensaje('❌ Error de conexión: ' + error.message, 'error');
+      }
+    }
+
+    // Cargar juegos al inicio
+    window.onload = () => {
+      listarJuegos();
+    };
+  </script>
+</body>
+</html>
